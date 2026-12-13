@@ -1,0 +1,87 @@
+import Foundation
+enum GatewaySort: String, CaseIterable, Identifiable {
+    case location = "Location"
+    case recommended = "Recommended"
+    case ping = "Ping"
+    case reliability = "Reliability"
+    case uptime = "24h uptime"
+
+    var id: Self { self }
+}
+
+enum GatewayReliability: Int, CaseIterable, Sendable {
+    case high, medium, low, offline
+
+    var title: String {
+        switch self {
+        case .high: "High"
+        case .medium: "Medium"
+        case .low: "Low"
+        case .offline: "Offline"
+        }
+    }
+}
+
+struct GatewayMetrics {
+    let reliability: GatewayReliability?
+    let uptime: Double?
+    let ping: GatewayPing.Result?
+
+    init(reliability: GatewayReliability?, uptime: Double?, ping: GatewayPing.Result?, updated: Date?) {
+        let age = updated.map { Date().timeIntervalSince($0) }
+        let isFresh = age.map { (-300...172_800).contains($0) } ?? false
+        self.reliability = isFresh ? reliability : nil
+        self.uptime = isFresh ? uptime.flatMap { (0...1).contains($0) ? $0 : nil } : nil
+        self.ping = ping
+    }
+
+    var uptimeLabel: String {
+        uptime?.formatted(.percent.precision(.fractionLength(0...1))) ?? "—"
+    }
+
+    var summary: String {
+        "\(ping?.label ?? "—") · \(reliability?.title ?? "—") · \(uptimeLabel) uptime"
+    }
+
+    var canRecommend: Bool {
+        reliability == .high || reliability == .medium
+    }
+
+    func sortKey(for sort: GatewaySort) -> [Double] {
+        let grade = Double(reliability?.rawValue ?? 4)
+        let uptime = -(uptime ?? -1)
+        let latency = ping?.milliseconds ?? .infinity
+        switch sort {
+        case .location: return []
+        case .reliability: return [grade, uptime, latency]
+        case .uptime: return [uptime, grade, latency]
+        case .ping: return [latency, grade, uptime]
+        case .recommended:
+            // Prefer reliable nodes with recent observations and useful latency.
+            // A missed ICMP response is an unknown latency, not a failed VPN check.
+            let tier = reliability == .offline ? 3.0 : (canRecommend ? 0.0 : 2.0)
+            let latencyCost = min(latency, 400)
+            let score = grade * 125 + (1 + uptime) * 250 + latencyCost
+            return [tier, score, grade, uptime, latency]
+        }
+    }
+}
+
+enum GatewayPing {
+    struct Target: Hashable, Sendable {
+        let address: String
+        var tcpPort: UInt16?
+    }
+
+    struct Result: Sendable {
+        let target: Target
+        let milliseconds: Double?
+        let measuredAt: Date
+
+        var label: String {
+            guard let milliseconds else { return target.tcpPort == nil ? "No reply" : "No TCP reply" }
+            let value = milliseconds.formatted(.number.precision(.fractionLength(0...1)))
+            return target.tcpPort == nil ? "\(value) ms" : "\(value) ms TCP"
+        }
+}
+}
