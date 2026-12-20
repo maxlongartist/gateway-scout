@@ -23,5 +23,11 @@ precondition(sample(.high, 1.1, 10).uptime == nil)
 precondition(!sample(.high, 1, 10, -600).canRecommend)
 precondition(ranked(.recommended).first?.reliability == .high)
 precondition(ranked(.recommended).last?.reliability == .offline)
+precondition(
+    sample(.high, nil, 10).sortKey(for: .recommended)[1]
+        == sample(.high, 0, 10).sortKey(for: .recommended)[1])
+precondition(
+    sample(.high, nil, 10).sortKey(for: .recommended)
+        .lexicographicallyPrecedes(sample(.low, 1, 10).sortKey(for: .recommended)))
 precondition(ranked(.ping).last?.ping?.milliseconds == nil)
 for gateway in ranked(.recommended) { print(gateway.summary) }

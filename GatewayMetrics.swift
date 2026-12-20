@@ -49,20 +49,22 @@ struct GatewayMetrics {
 
     func sortKey(for sort: GatewaySort) -> [Double] {
         let grade = Double(reliability?.rawValue ?? 4)
-        let uptime = -(uptime ?? -1)
+        let uptimeRank = -(uptime ?? -1)
         let latency = ping?.milliseconds ?? .infinity
         switch sort {
         case .location: return []
-        case .reliability: return [grade, uptime, latency]
-        case .uptime: return [uptime, grade, latency]
-        case .ping: return [latency, grade, uptime]
+        case .reliability: return [grade, uptimeRank, latency]
+        case .uptime: return [uptimeRank, grade, latency]
+        case .ping: return [latency, grade, uptimeRank]
         case .recommended:
             // Prefer reliable nodes with recent observations and useful latency.
             // A missed ICMP response is an unknown latency, not a failed VPN check.
             let tier = reliability == .offline ? 3.0 : (canRecommend ? 0.0 : 2.0)
             let latencyCost = min(latency, 400)
-            let score = grade * 125 + (1 + uptime) * 250 + latencyCost
-            return [tier, score, grade, uptime, latency]
+            // Unknown uptime is treated like 0%, not better than a full uptime.
+            let uptimeCost = (1 - (uptime ?? 0)) * 250
+            let score = grade * 125 + uptimeCost + latencyCost
+            return [tier, score, grade, uptimeRank, latency]
         }
     }
 }
