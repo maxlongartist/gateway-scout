@@ -80,6 +80,12 @@ enum GatewayPing {
         let milliseconds: Double?
         let measuredAt: Date
 
+        init(target: Target, milliseconds: Double?, measuredAt: Date) {
+            self.target = target
+            self.milliseconds = milliseconds.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
+            self.measuredAt = measuredAt
+        }
+
         var label: String {
             guard let milliseconds else { return target.tcpPort == nil ? "No reply" : "No TCP reply" }
             let value = milliseconds.formatted(.number.precision(.fractionLength(0...1)))

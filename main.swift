@@ -30,4 +30,8 @@ precondition(
     sample(.high, nil, 10).sortKey(for: .recommended)
         .lexicographicallyPrecedes(sample(.low, 1, 10).sortKey(for: .recommended)))
 precondition(ranked(.ping).last?.ping?.milliseconds == nil)
+precondition(sample(.high, 0.99, -5).ping?.milliseconds == nil)
+precondition(sample(.high, 0.99, .nan).ping?.milliseconds == nil)
+precondition(sample(.high, 0.99, .infinity).ping?.milliseconds == nil)
+precondition(sample(.high, 0.99, -5).summary.hasPrefix("No reply"))
 for gateway in ranked(.recommended) { print(gateway.summary) }
