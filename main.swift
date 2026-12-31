@@ -1,9 +1,10 @@
 import Foundation
 
 func sample(_ grade: GatewayReliability?, _ uptime: Double?, _ latency: Double?,
-            _ age: TimeInterval = 0) -> GatewayMetrics {
+            _ age: TimeInterval = 0, pingAge: TimeInterval = 0) -> GatewayMetrics {
     let target = GatewayPing.Target(address: "example.invalid")
-    let ping = GatewayPing.Result(target: target, milliseconds: latency, measuredAt: Date())
+    let ping = GatewayPing.Result(target: target, milliseconds: latency,
+                                  measuredAt: Date().addingTimeInterval(-pingAge))
     return GatewayMetrics(reliability: grade, uptime: uptime, ping: ping,
                           updated: Date().addingTimeInterval(-age))
 }
@@ -34,4 +35,8 @@ precondition(sample(.high, 0.99, -5).ping?.milliseconds == nil)
 precondition(sample(.high, 0.99, .nan).ping?.milliseconds == nil)
 precondition(sample(.high, 0.99, .infinity).ping?.milliseconds == nil)
 precondition(sample(.high, 0.99, -5).summary.hasPrefix("No reply"))
+precondition(sample(.high, 0.99, 5, 0, pingAge: 200_001).ping?.milliseconds == nil)
+precondition(sample(.high, 0.99, 5, 0, pingAge: -301).ping?.milliseconds == nil)
+precondition(sample(.high, 0.99, 5, 0, pingAge: 100).ping?.milliseconds == 5)
+precondition(sample(.high, 0.99, 5, 0, pingAge: 200_001).summary.hasPrefix("—"))
 for gateway in ranked(.recommended) { print(gateway.summary) }

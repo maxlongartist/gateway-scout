@@ -13,6 +13,6 @@ swiftc GatewayMetrics.swift main.swift -o scout
 ./scout
 ```
 
-Preconditions check freshness, invalid uptime, negative or non-finite latency, missing uptime and latency, and ordering. The score weights are heuristic. The example does not contact gateways, configure a VPN or infer anonymity from latency.
+Preconditions check freshness, invalid uptime, negative or non-finite latency, missing uptime and latency, and ordering. Ping measurements use the same freshness window as gateway metadata; a stale or future-dated result is treated as unknown latency. The score weights are heuristic. The example does not contact gateways, configure a VPN or infer anonymity from latency.
 
 Extracted and adapted from my macOS gateway picker patch for [Nym VPN](https://github.com/nymtech/nym-vpn-client). This standalone example excludes the network probe and app UI. See the [GPLv3 license](LICENSE).

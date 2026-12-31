@@ -28,11 +28,14 @@ struct GatewayMetrics {
     let ping: GatewayPing.Result?
 
     init(reliability: GatewayReliability?, uptime: Double?, ping: GatewayPing.Result?, updated: Date?) {
-        let age = updated.map { Date().timeIntervalSince($0) }
-        let isFresh = age.map { (-300...172_800).contains($0) } ?? false
-        self.reliability = isFresh ? reliability : nil
-        self.uptime = isFresh ? uptime.flatMap { (0...1).contains($0) ? $0 : nil } : nil
-        self.ping = ping
+        let now = Date()
+        let isFresh: (Date?) -> Bool = { date in
+            date.map { (-300...172_800).contains(now.timeIntervalSince($0)) } ?? false
+        }
+        let metadataFresh = isFresh(updated)
+        self.reliability = metadataFresh ? reliability : nil
+        self.uptime = metadataFresh ? uptime.flatMap { (0...1).contains($0) ? $0 : nil } : nil
+        self.ping = ping.flatMap { isFresh($0.measuredAt) ? $0 : nil }
     }
 
     var uptimeLabel: String {
